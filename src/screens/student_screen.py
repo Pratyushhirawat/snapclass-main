@@ -86,6 +86,131 @@ def student_dashboard():
     footer_dashboard()
 
 
+def find_student_from_photo(img):
+    """
+    Returns (status, student, num_faces)
+    status: 'no_face' | 'multiple' | 'found' | 'not_found'
+    A face recognised by the model but missing from the database
+    (e.g. deleted student / stale classifier) is treated as 'not_found'.
+    """
+    try:
+        detected, all_ids, num_faces = predict_attendance(img)
+    except Exception:
+        # Classifier may be empty/untrained when there are no students yet
+        try:
+            num_faces = len(get_face_embeddings(img) or [])
+        except Exception:
+            num_faces = 0
+        if num_faces == 0:
+            return 'no_face', None, 0
+        if num_faces > 1:
+            return 'multiple', None, num_faces
+        return 'not_found', None, num_faces
+
+    if num_faces == 0:
+        return 'no_face', None, 0
+    if num_faces > 1:
+        return 'multiple', None, num_faces
+
+    if detected:
+        student_id = list(detected.keys())[0]
+        all_students = get_all_students()
+        student = next((s for s in all_students if s['student_id'] == student_id), None)
+        if student:
+            return 'found', student, num_faces
+
+    return 'not_found', None, num_faces
+
+
+def login_section():
+    st.subheader('Login using FaceID', text_alignment='center')
+    st.space()
+
+    photo_source = st.camera_input("Position your face in the center", key="login_camera")
+
+    if photo_source:
+        img = np.array(Image.open(photo_source))
+
+        with st.spinner('AI is scanning..'):
+            status, student, _ = find_student_from_photo(img)
+
+        if status == 'no_face':
+            st.warning("Face not found!")
+        elif status == 'multiple':
+            st.warning("Multiple faces found!")
+        elif status == 'found':
+            st.session_state.is_logged_in = True
+            st.session_state.user_role = 'student'
+            st.session_state.student_data = student
+            st.toast(f"Welcome back! {student['name']}")
+            time.sleep(1)
+            st.rerun()
+        else:
+            st.info("Face not recognized! You might be a new student. Please use the **Register** tab.")
+
+
+def register_section():
+    st.subheader('Create a new profile', text_alignment='center')
+    st.space()
+
+    photo_source = st.camera_input("Take a clear photo of your face", key="register_camera")
+
+    with st.container(border=True):
+        st.header("Register new Profile")
+        new_name = st.text_input("Enter your name", placeholder="E.g. Pratyush Hirawat", key="register_name")
+
+        st.subheader('Optional: Voice enrollment')
+        st.info("Enroll for voice only attendance")
+
+        audio_data = None
+
+        try:
+            audio_data = st.audio_input("Record a short phrase like I am present, My name is Harsh.", key="register_audio")
+        except Exception as e:
+            st.error("Audio data failed!")
+
+        if st.button('Create Account', type='primary', key="create_account_btn"):
+            if not photo_source:
+                st.warning("Please take a photo first!")
+            elif not new_name or not new_name.strip():
+                st.warning("Please enter your name!")
+            else:
+                with st.spinner("Creating your profile.."):
+                    img = np.array(Image.open(photo_source))
+
+                    # If this face already belongs to a registered student, ask them to login instead
+                    status, existing, _ = find_student_from_photo(img)
+                    if status == 'multiple':
+                        st.warning("Multiple faces found! Only one person should be in the photo.")
+                        return
+                    if status == 'found':
+                        st.info(f"You are already registered as {existing['name']}. Please use the **Login** tab.")
+                        return
+
+                    encodings = get_face_embeddings(img)
+                    if encodings:
+                        face_emb = encodings[0].tolist()
+
+                        voice_emb = None
+                        if audio_data:
+                            voice_emb = get_voice_embedding(audio_data.read())
+
+                        response_data = create_student(new_name.strip(), face_embedding=face_emb, voice_embedding=voice_emb)
+
+                        if response_data:
+                            train_classifier()
+
+                            st.session_state.is_logged_in = True
+                            st.session_state.user_role = 'student'
+                            st.session_state.student_data = response_data[0]
+                            st.toast(f"Profile created! Hi {new_name}!")
+                            time.sleep(1)
+                            st.rerun()
+                        else:
+                            st.error("Could not create profile. Please try again.")
+                    else:
+                        st.error("Couldnt capture your facial features for registration")
+
 
 def student_screen():
     style_background_dashboard()
@@ -103,81 +228,15 @@ def student_screen():
             st.session_state['login_type'] = None
             st.rerun()
 
-    st.header('Login using FaceID', text_alignment='center')
-    st.space()
     st.space()
 
+    # Login and Register are always visible to every user
+    login_tab, register_tab = st.tabs(["🔐 Login", "📝 Register"])
 
-    show_registration = False
-    photo_source = st.camera_input("Position your face in the center")
+    with login_tab:
+        login_section()
 
-    if photo_source:
-        img = np.array(Image.open(photo_source))
+    with register_tab:
+        register_section()
 
-        with st.spinner('AI is scanning..'):
-            detected , all_ids, num_faces = predict_attendance(img)
-
-            if num_faces == 0:
-                st.warning("Face not found!")
-            elif num_faces > 1:
-                st.warning("Multiple faces found!")
-            else:
-                if detected:
-                    student_id = list(detected.keys())[0]
-                    all_students = get_all_students()
-                    student = next((s for s in all_students if s['student_id'] == student_id),None)
-
-                    if student:
-                        st.session_state.is_logged_in = True
-                        st.session_state.user_role = 'student'
-                        st.session_state.student_data = student
-                        st.toast(f"Welcome back! {student['name']}")
-                        time.sleep(1)
-                        st.rerun()
-                else:
-                    st.info('Face not recognized! You might be a new student!')
-                    show_registration = True
-    
-    if show_registration:
-        with st.container(border=True):
-            st.header("Register new Profile")
-            new_name = st.text_input("Enter your name", placeholder="E.g. Pratyush Hirawat")
-
-            st.subheader('Optional: Voice enrollment')
-            st.info("Enroll for voice only attendance")
-
-            audio_data = None
-
-            try:
-                audio_data = st.audio_input("Record a short phrase like I am present, My name is Harsh.")
-            except Exception as e:
-                st.error("Audio data failed!")           
-
-            if st.button('Create Account', type='primary'):
-                if new_name:
-                    with st.spinner("Creating your profile.."):
-                        img = np.array(Image.open(photo_source))
-                        encodings = get_face_embeddings(img)
-                        if encodings:
-                            face_emb = encodings[0].tolist()
-
-                            voice_emb = None
-                            if audio_data:
-                                voice_emb = get_voice_embedding(audio_data.read())
-                            
-                            response_data = create_student(new_name, face_embedding=face_emb, voice_embedding=voice_emb)
-                            
-                            if response_data:
-                                train_classifier()
-
-                                st.session_state.is_logged_in = True
-                                st.session_state.user_role = 'student'
-                                st.session_state.student_data = response_data[0]
-                                st.toast(f"Profile created! Hi {new_name}!")
-                                time.sleep(1)
-                                st.rerun()
-                        else:
-                            st.error("Couldnt capture your facial features for registration")
-                else:
-                    st.warning("Please enter your name!")
     footer_dashboard()
