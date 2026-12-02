@@ -14,6 +14,14 @@ def style_background_home():
                     border-radius: 5rem !important;
                     }
 
+                /* Headings inside the home cards: black */
+                .stApp div[data-testid="stColumn"] h1,
+                .stApp div[data-testid="stColumn"] h2,
+                .stApp div[data-testid="stColumn"] h3,
+                .stApp div[data-testid="stColumn"] h4 {
+                    color: #000000 !important;
+                }
+
          </style>
                    """
                 ,unsafe_allow_html=True)
@@ -24,6 +32,45 @@ def style_background_dashboard():
         <style>
                 .stApp {
                    background: #E0E3FF !important;
+                }
+
+                /* Headings and field labels: black */
+                .stApp h1,
+                .stApp h2,
+                .stApp h3,
+                .stApp h4,
+                .stApp h5,
+                .stApp h6,
+                .stApp label,
+                .stApp [data-testid="stWidgetLabel"] p {
+                    color: #000000 !important;
+                }
+
+                /* Pop-up dialogs keep their own (dark) background, so keep their text white */
+                div[role="dialog"] h1,
+                div[role="dialog"] h2,
+                div[role="dialog"] h3,
+                div[role="dialog"] h4,
+                div[role="dialog"] label,
+                div[role="dialog"] [data-testid="stWidgetLabel"] p {
+                    color: #FFFFFF !important;
+                }
+
+                /* Input boxes (username, password, name...): white box, visible text */
+                .stApp div[data-baseweb="input"],
+                .stApp div[data-baseweb="base-input"],
+                .stApp div[data-baseweb="input"] > div,
+                .stApp input,
+                .stApp textarea {
+                    background-color: #FFFFFF !important;
+                    color: #000000 !important;
+                    -webkit-text-fill-color: #000000 !important;
+                }
+                .stApp input::placeholder,
+                .stApp textarea::placeholder {
+                    color: #6B7280 !important;
+                    -webkit-text-fill-color: #6B7280 !important;
+                    opacity: 1 !important;
                 }
 
          </style>
