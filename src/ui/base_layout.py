@@ -66,6 +66,17 @@ def style_background_dashboard():
                     color: #000000 !important;
                     -webkit-text-fill-color: #000000 !important;
                 }
+                .stApp div[data-baseweb="input"],
+                .stApp div[data-baseweb="base-input"],
+                .stApp div[data-baseweb="input"] > div,
+                .stApp div[data-baseweb="input"]:focus-within,
+                .stApp div[data-baseweb="base-input"]:focus-within,
+                .stApp input,
+                .stApp textarea {
+                    border: none !important;
+                    box-shadow: none !important;
+                    outline: none !important;
+                }
                 .stApp input::placeholder,
                 .stApp textarea::placeholder {
                     color: #6B7280 !important;
