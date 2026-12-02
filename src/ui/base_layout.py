@@ -77,6 +77,29 @@ def style_background_dashboard():
                     box-shadow: none !important;
                     outline: none !important;
                 }
+                /* Newer Streamlit versions draw the black frame on these root elements */
+                .stApp [data-testid="stTextInputRootElement"],
+                .stApp [data-testid="stTextAreaRootElement"],
+                .stApp [data-testid="stNumberInputContainer"],
+                .stApp [data-testid="stTextInput"] [data-baseweb],
+                .stApp [data-testid="stTextArea"] [data-baseweb],
+                .stApp [data-testid="stNumberInput"] [data-baseweb] {
+                    background-color: #FFFFFF !important;
+                    border: 1px solid #C7CBF5 !important;
+                    border-radius: 1rem !important;
+                    box-shadow: none !important;
+                    outline: none !important;
+                }
+                .stApp [data-testid="stTextInputRootElement"] > div,
+                .stApp [data-testid="stTextInputRootElement"] [data-baseweb] > div,
+                .stApp [data-testid="stTextInputRootElement"] input,
+                .stApp [data-testid="stTextAreaRootElement"] > div,
+                .stApp [data-testid="stTextAreaRootElement"] textarea {
+                    background-color: #FFFFFF !important;
+                    border: none !important;
+                    box-shadow: none !important;
+                    outline: none !important;
+                }
                 .stApp input::placeholder,
                 .stApp textarea::placeholder {
                     color: #6B7280 !important;
